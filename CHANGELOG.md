@@ -5,15 +5,12 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 3.11.10 - 2026-11-29
 
 - Settings can no longer hold a line break, whoever set it (settings page,
   API or `param.cgi`): the app removes it within 30 s. AXIS OS cannot read a
   line break back from a setting, so the next install or upgrade failed,
   AXIS OS removed the app, and installing it again could fail the same way.
-
-## 3.11.10 - 2026-11-29
-
 - Update to upstream 3.11.8.
 - The password is no longer returned by the settings API or shown by
   `param.cgi`; the API reports `PasswordSet` instead.
