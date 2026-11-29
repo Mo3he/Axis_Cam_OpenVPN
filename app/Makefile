@@ -2,7 +2,7 @@
 # prebuilt by the Dockerfile before acap-build runs this.
 
 PROG      = OpenVPN_VPN
-BRIDGE_SRC = openvpn_bridge.c
+BRIDGE_SRC = openvpn_bridge.c param_lines.c
 
 STRIP ?= strip
 
