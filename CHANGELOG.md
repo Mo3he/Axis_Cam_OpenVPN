@@ -5,8 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 3.11.10 - 2026-11-29
 
+- Update to upstream 3.11.8.
 - The password is no longer returned by the settings API or shown by
   `param.cgi`; the API reports `PasswordSet` instead.
 - Saving settings with the password field blank keeps the saved password.
