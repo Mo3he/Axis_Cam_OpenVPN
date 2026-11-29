@@ -23,6 +23,8 @@
 #include <syslog.h>
 #include <unistd.h>
 
+#include "param_lines.h"
+
 #define APP_NAME    "OpenVPN_VPN"
 #define APP_DIR     "/usr/local/packages/OpenVPN_VPN"
 #define STATE_DIR   APP_DIR "/localdata"
@@ -332,6 +334,11 @@ static int http_apply_settings(const char *body, size_t len) {
                     size_t nlen = (size_t)(eq - seg);
                     gchar *name = g_strndup(seg, nlen);
                     gchar *value = http_url_decode(eq + 1, seg_len - nlen - 1);
+                    gchar *clean = param_lines_clean(value);
+                    if (clean) {
+                        g_free(value);
+                        value = clean;
+                    }
                     if (http_is_known_param(name) && g_ax_handle) {
                         GError *err = NULL;
                         if (ax_parameter_set(g_ax_handle, name, value, TRUE, &err)) {
@@ -476,6 +483,7 @@ int main(void) {
         if (error) g_error_free(error);
         return 1;
     }
+    param_lines_watch(handle);
     g_ax_handle = handle;
 
     load_config_cache(handle);
