@@ -5,6 +5,10 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- Update the statically linked OpenSSL to 3.5.9 (security fixes) and LZ4 to 1.11.1.
+
 ## 3.11.10 - 2026-11-29
 
 - Settings can no longer hold a line break, whoever set it (settings page,
