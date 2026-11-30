@@ -35,8 +35,7 @@ special privileges on the camera.
 
 ### Tested on
 
-Device tests of v3.11.10 (2026-11-30) on real cameras, by the
-[device-test harness](https://github.com/Mo3he/axis-acap-standards/blob/main/STANDARD.md):
+Device tests of v3.11.10 (2026-11-30) on real cameras:
 
 | Device | AXIS OS | Architecture | Result |
 |---|---|---|---|
