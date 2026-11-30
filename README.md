@@ -24,15 +24,26 @@ An OpenVPN client packaged as an ACAP, running fully in userspace so it needs no
 special privileges on the camera.
 
 - **No root required:** runs as the standard unprivileged `sdk` ACAP user.
-- **Works on AXIS OS 12** (and 11.x), verified on AXIS OS 12.10 and 13.0.
+- **Works on AXIS OS 11, 12 and 13**, tested on 11.11, 12.11 and 13.0 (see [Compatibility](#compatibility)).
 - **No kernel TUN / CAP_NET_ADMIN:** the OpenVPN3 core terminates the tunnel in
   userspace and hands packets to an in-process gVisor netstack.
 
 ## Compatibility
 
 - **AXIS OS:** 11.x through 13.
-- **Verified on AXIS OS 13** (13.0.0, aarch64).
 - **Architectures:** `aarch64` and `armv7hf`.
+
+### Tested on
+
+Device tests of v3.11.10 (2026-11-30) on real cameras, by the
+[device-test harness](https://github.com/Mo3he/axis-acap-standards/blob/main/STANDARD.md):
+
+| Device | AXIS OS | Architecture | Result |
+|---|---|---|---|
+| AXIS P7304 Video Encoder | 11.11.238 | armv7hf | passed |
+| AXIS P3288-LV Dome Camera | 12.11.77 | aarch64 | passed |
+| AXIS D6310 Air Quality Sensor | 13.0.114 | aarch64 | passed |
+| AXIS M3098-LV Dome Camera | 13.0.114 | aarch64 | passed |
 
 ## Installation
 
