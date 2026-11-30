@@ -25,7 +25,7 @@ license. This file collects their attributions.
 - Copyright (C) Yann Collet
 - License: **BSD 2-Clause**
 
-## OpenSSL (linked, provided by Axis OS)
+## OpenSSL (compiled into `lib/tun_probe`)
 
 - Project: <https://www.openssl.org/>
 - License: **Apache License 2.0** (OpenSSL 3.x)
