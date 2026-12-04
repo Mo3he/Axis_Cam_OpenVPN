@@ -8,13 +8,15 @@ FROM docker.io/golang:1.27.4 AS gobuilder
 ARG ARCH
 ENV CGO_ENABLED=0
 COPY ./app/netstack /src/netstack
+COPY ci/go-notices.sh /src/go-notices.sh
 WORKDIR /src/netstack
 RUN case "$ARCH" in \
         aarch64) export GOARCH=arm64 ;; \
         armv7hf) export GOARCH=arm GOARM=7 ;; \
     esac && \
     go build -ldflags='-s -w' -o /netstack_proxy . && \
-    ls -l /netstack_proxy
+    ls -l /netstack_proxy && \
+    sh /src/go-notices.sh "lib/netstack_proxy, the Go netstack sidecar" . > /netstack_licenses.txt
 
 # hadolint ignore=DL3006
 FROM ${OVPN3_BASE} AS builder
@@ -60,7 +62,28 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
 # ── build + package the ACAP ───────────────────────────────────────────────
 COPY ./app /opt/app/
 COPY --from=gobuilder /netstack_proxy /opt/app/lib/netstack_proxy
+COPY --from=gobuilder /netstack_licenses.txt /tmp/netstack_licenses.txt
 WORKDIR /opt/app
+# The camera shows only the package's LICENSE: the app's AGPL (app/LICENSE),
+# then each bundled component's exact source and license, read from the
+# sources that were built.
+RUN rule() { printf '\n==============================================================================\n%s\n==============================================================================\n\n' "$1"; } && \
+    { cat LICENSE; \
+      printf '\n\n==== Third-party software in this package ====\n'; \
+      printf '\nBuild steps and this app'"'"'s source: https://github.com/Mo3he/Axis_Cam_OpenVPN\n'; \
+      for c in "OpenVPN3 core, in lib/tun_probe:/src/openvpn3:https://github.com/OpenVPN/openvpn3" \
+               "asio, in lib/tun_probe:/src/deps/asio/asio:https://github.com/chriskohlhoff/asio" \
+               "LZ4, in lib/tun_probe:/src/deps/lz4/lib:https://github.com/lz4/lz4" \
+               "OpenSSL, in lib/tun_probe:/src/deps/openssl:https://github.com/openssl/openssl"; do \
+          name=${c%%:/*}; rest=${c#*:}; dir=${rest%%:*}; url=${rest#*:}; \
+          commit=$(git -C "$dir" rev-parse HEAD 2>/dev/null || git -C "${dir%/*}" rev-parse HEAD); \
+          rule "$name"; printf 'Source: %s/tree/%s\n\n' "$url" "$commit"; \
+          files=$(find "$dir" -maxdepth 1 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' -o -iname 'COPYRIGHT*' -o -iname 'NOTICE*' \) | sort); \
+          [ -n "$files" ] || { echo "no license file in $dir" >&2; exit 1; }; \
+          for f in $files; do cat "$f"; printf '\n'; done; \
+      done; \
+      rule "Go netstack sidecar"; cat /tmp/netstack_licenses.txt; } > LICENSE.full && \
+    mv LICENSE.full LICENSE
 RUN chmod 755 lib/netstack_proxy && \
     sed -i "s/\"BUILDARCH\"/\"${ARCH}\"/" manifest.json && \
     . /opt/axis/acapsdk/environment-setup* && acap-build .
