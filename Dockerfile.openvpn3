@@ -10,7 +10,7 @@ ARG UBUNTU_VERSION=24.04
 ARG REPO=docker.io/axisecp
 ARG SDK=acap-native-sdk
 
-FROM ${REPO}/${SDK}:${VERSION}-${ARCH}-ubuntu${UBUNTU_VERSION}
+FROM $REPO/$SDK:$VERSION-$ARCH-ubuntu$UBUNTU_VERSION
 
 # Host build tools for cross-compiling
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
@@ -28,19 +28,19 @@ ARG LZ4_VERSION=v1.11.1
 ARG OPENSSL_VERSION=openssl-3.5.10
 
 WORKDIR /src
-RUN git clone --depth 1 --branch ${OPENVPN3_VERSION} \
+RUN git clone --depth 1 --branch $OPENVPN3_VERSION \
         https://github.com/OpenVPN/openvpn3.git openvpn3 && \
-    git clone --depth 1 --branch ${ASIO_VERSION} \
+    git clone --depth 1 --branch $ASIO_VERSION \
         https://github.com/chriskohlhoff/asio.git deps/asio && \
-    git clone --depth 1 --branch ${LZ4_VERSION} \
+    git clone --depth 1 --branch $LZ4_VERSION \
         https://github.com/lz4/lz4.git deps/lz4 && \
-    git clone --depth 1 --branch ${OPENSSL_VERSION} \
+    git clone --depth 1 --branch $OPENSSL_VERSION \
         https://github.com/openssl/openssl.git deps/openssl
 
 # ── cross-compile lz4 (static) ────────────────────────────────────────────
 ARG ARCH
 RUN . /opt/axis/acapsdk/environment-setup* && \
-    make -C /src/deps/lz4/lib CC="${CC}" AR="${AR}" liblz4.a && \
+    make -C /src/deps/lz4/lib CC="$CC" AR="$AR" liblz4.a && \
     mkdir -p /opt/ovpn3-deps/lib /opt/ovpn3-deps/include && \
     cp /src/deps/lz4/lib/liblz4.a /opt/ovpn3-deps/lib/ && \
     cp /src/deps/lz4/lib/lz4.h /src/deps/lz4/lib/lz4hc.h \
@@ -80,17 +80,17 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
     CXX_PATH=$(which $CXX_BIN) && \
     CC_ARGS=$(echo $CC | cut -s -d' ' -f2-) && \
     CXX_ARGS=$(echo $CXX | cut -s -d' ' -f2-) && \
-    if [ "$ARCH" = "aarch64" ]; then CMAKE_PROC=aarch64; else CMAKE_PROC=arm; fi && \
+    if [ "$ARCH" = aarch64 ]; then CMAKE_PROC=aarch64; else CMAKE_PROC=arm; fi && \
     { \
       echo 'set(CMAKE_SYSTEM_NAME Linux)'; \
-      echo "set(CMAKE_SYSTEM_PROCESSOR ${CMAKE_PROC})"; \
-      echo "set(CMAKE_C_COMPILER ${CC_PATH})"; \
-      echo "set(CMAKE_CXX_COMPILER ${CXX_PATH})"; \
-      echo "set(CMAKE_C_FLAGS_INIT \"${CC_ARGS} ${CFLAGS}\")"; \
-      echo "set(CMAKE_CXX_FLAGS_INIT \"${CXX_ARGS} ${CXXFLAGS}\")"; \
-      echo "set(CMAKE_EXE_LINKER_FLAGS_INIT \"${LDFLAGS}\")"; \
-      echo "set(CMAKE_SYSROOT ${SDKTARGETSYSROOT})"; \
-      echo "set(CMAKE_FIND_ROOT_PATH ${SDKTARGETSYSROOT})"; \
+      echo "set(CMAKE_SYSTEM_PROCESSOR $CMAKE_PROC)"; \
+      echo "set(CMAKE_C_COMPILER $CC_PATH)"; \
+      echo "set(CMAKE_CXX_COMPILER $CXX_PATH)"; \
+      echo "set(CMAKE_C_FLAGS_INIT \"$CC_ARGS $CFLAGS\")"; \
+      echo "set(CMAKE_CXX_FLAGS_INIT \"$CXX_ARGS $CXXFLAGS\")"; \
+      echo "set(CMAKE_EXE_LINKER_FLAGS_INIT \"$LDFLAGS\")"; \
+      echo "set(CMAKE_SYSROOT $SDKTARGETSYSROOT)"; \
+      echo "set(CMAKE_FIND_ROOT_PATH $SDKTARGETSYSROOT)"; \
       echo 'set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)'; \
       echo 'set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)'; \
       echo 'set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)'; \

@@ -22,20 +22,20 @@ if [ -z "${RUNTIME:-}" ]; then
 		exit 1
 	fi
 fi
-echo "==> Using container runtime: ${RUNTIME}"
+echo "==> Using container runtime: $RUNTIME"
 
 ARCHES="${ARCHES:-aarch64 armv7hf}"
 
 echo '==> Cleaning old .eap files...'
-rm -f "${REPO_ROOT}"/*.eap
+rm -f "$REPO_ROOT"/*.eap
 
 build_base() {
 	ARCH=$1
-	echo "==> Building openvpn3-base-${ARCH} (slow, first time only)..."
+	echo "==> Building openvpn3-base-$ARCH (slow, first time only)..."
 	"$RUNTIME" build \
 		--build-arg ARCH="$ARCH" \
-		-t "openvpn3-base-${ARCH}" \
-		-f "${REPO_ROOT}/Dockerfile.openvpn3" \
+		-t "openvpn3-base-$ARCH" \
+		-f "$REPO_ROOT/Dockerfile.openvpn3" \
 		"$REPO_ROOT"
 }
 
@@ -43,33 +43,33 @@ build_base() {
 # image name as a Dockerfile FROM (it tries a registry), so use the image ID.
 base_ref() {
 	ARCH=$1
-	if [ "$RUNTIME" = "podman" ]; then
+	if [ "$RUNTIME" = podman ]; then
 		"$RUNTIME" image inspect --format '{{.Id}}' \
-			"localhost/openvpn3-base-${ARCH}" 2>/dev/null
+			"localhost/openvpn3-base-$ARCH" 2>/dev/null
 	else
-		echo "openvpn3-base-${ARCH}"
+		echo "openvpn3-base-$ARCH"
 	fi
 }
 
 build_acap() {
 	ARCH=$1
 	BASE=$(base_ref "$ARCH")
-	echo "==> Building .eap for ${ARCH} (base ${BASE})..."
-	if [ "$RUNTIME" = "podman" ] && [ "$(uname -s)" = "Darwin" ]; then
-		TAG="ovpn-build-${ARCH}-$$"
+	echo "==> Building .eap for $ARCH (base $BASE)..."
+	if [ "$RUNTIME" = podman ] && [ "$(uname -s)" = Darwin ]; then
+		TAG="ovpn-build-$ARCH-$$"
 		"$RUNTIME" build \
 			--build-arg ARCH="$ARCH" \
 			--build-arg OVPN3_BASE="$BASE" \
 			-t "$TAG" "$REPO_ROOT"
 		CID=$("$RUNTIME" create "$TAG")
-		"$RUNTIME" cp "${CID}":/ "${REPO_ROOT}/"
+		"$RUNTIME" cp "$CID":/ "$REPO_ROOT/"
 		"$RUNTIME" rm -f "$CID" >/dev/null 2>&1 || true
 		"$RUNTIME" rmi -f "$TAG" >/dev/null 2>&1 || true
 	else
 		DOCKER_BUILDKIT=1 "$RUNTIME" build \
 			--build-arg ARCH="$ARCH" \
 			--build-arg OVPN3_BASE="$BASE" \
-			-o type=local,dest="${REPO_ROOT}" \
+			-o type=local,dest="$REPO_ROOT" \
 			"$REPO_ROOT"
 	fi
 }

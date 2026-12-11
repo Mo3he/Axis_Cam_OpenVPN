@@ -1,7 +1,7 @@
 ARG ARCH=aarch64
 # Base image from Dockerfile.openvpn3 (OpenVPN3 tree, asio, static deps, toolchain).
 # Declared before any FROM so the builder-stage FROM can resolve it.
-ARG OVPN3_BASE=openvpn3-base-${ARCH}
+ARG OVPN3_BASE=openvpn3-base-$ARCH
 
 # ── Go build stage: the userspace netstack + proxy sidecar ─────────────────
 FROM docker.io/golang:1.27.4 AS gobuilder
@@ -16,10 +16,10 @@ RUN case "$ARCH" in \
     esac && \
     go build -ldflags='-s -w' -o /netstack_proxy . && \
     ls -l /netstack_proxy && \
-    sh /src/go-notices.sh "lib/netstack_proxy, the Go netstack sidecar" . > /netstack_licenses.txt
+    sh /src/go-notices.sh 'lib/netstack_proxy, the Go netstack sidecar' . > /netstack_licenses.txt
 
 # hadolint ignore=DL3006
-FROM ${OVPN3_BASE} AS builder
+FROM $OVPN3_BASE AS builder
 ARG ARCH
 
 # ── build the OpenVPN3 client (tun_probe) ──────────────────────────────────
@@ -53,7 +53,7 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
         -DASIO_INCLUDE_DIR=/src/deps/asio/asio/include \
         -DLZ4_INCLUDE_DIR=/opt/ovpn3-deps/include \
         -DLZ4_LIBRARY=/opt/ovpn3-deps/lib/liblz4.a && \
-    cmake --build build -j"${MAKE_JOBS}" --target tun_probe && \
+    cmake --build build -j"$MAKE_JOBS" --target tun_probe && \
     mkdir -p /opt/app/lib && \
     cp "$(find /src/openvpn3/build -name tun_probe -type f | head -n1)" /opt/app/lib/tun_probe && \
     ${STRIP:-strip} /opt/app/lib/tun_probe || true; \
@@ -71,10 +71,10 @@ RUN rule() { printf '\n=========================================================
     { cat LICENSE; \
       printf '\n\n==== Third-party software in this package ====\n'; \
       printf '\nBuild steps and this app'"'"'s source: https://github.com/Mo3he/Axis_Cam_OpenVPN\n'; \
-      for c in "OpenVPN3 core, in lib/tun_probe:/src/openvpn3:https://github.com/OpenVPN/openvpn3" \
-               "asio, in lib/tun_probe:/src/deps/asio/asio:https://github.com/chriskohlhoff/asio" \
-               "LZ4, in lib/tun_probe:/src/deps/lz4/lib:https://github.com/lz4/lz4" \
-               "OpenSSL, in lib/tun_probe:/src/deps/openssl:https://github.com/openssl/openssl"; do \
+      for c in 'OpenVPN3 core, in lib/tun_probe:/src/openvpn3:https://github.com/OpenVPN/openvpn3' \
+               'asio, in lib/tun_probe:/src/deps/asio/asio:https://github.com/chriskohlhoff/asio' \
+               'LZ4, in lib/tun_probe:/src/deps/lz4/lib:https://github.com/lz4/lz4' \
+               'OpenSSL, in lib/tun_probe:/src/deps/openssl:https://github.com/openssl/openssl'; do \
           name=${c%%:/*}; rest=${c#*:}; dir=${rest%%:*}; url=${rest#*:}; \
           commit=$(git -C "$dir" rev-parse HEAD 2>/dev/null || git -C "${dir%/*}" rev-parse HEAD); \
           rule "$name"; printf 'Source: %s/tree/%s\n\n' "$url" "$commit"; \
@@ -82,10 +82,10 @@ RUN rule() { printf '\n=========================================================
           [ -n "$files" ] || { echo "no license file in $dir" >&2; exit 1; }; \
           for f in $files; do cat "$f"; printf '\n'; done; \
       done; \
-      rule "Go netstack sidecar"; cat /tmp/netstack_licenses.txt; } > LICENSE.full && \
+      rule 'Go netstack sidecar'; cat /tmp/netstack_licenses.txt; } > LICENSE.full && \
     mv LICENSE.full LICENSE
 RUN chmod 755 lib/netstack_proxy && \
-    sed -i "s/\"BUILDARCH\"/\"${ARCH}\"/" manifest.json && \
+    sed -i "s/\"BUILDARCH\"/\"$ARCH\"/" manifest.json && \
     . /opt/axis/acapsdk/environment-setup* && acap-build .
 
 FROM scratch
