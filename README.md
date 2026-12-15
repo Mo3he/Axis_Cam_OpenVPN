@@ -24,13 +24,13 @@ An OpenVPN client packaged as an ACAP, running fully in userspace so it needs no
 special privileges on the camera.
 
 - **No root required:** runs as the standard unprivileged `sdk` ACAP user.
-- **Works on AXIS OS 11, 12 and 13**, tested on 11.11, 12.11 and 13.0 (see [Compatibility](#compatibility)).
+- **Works on AXIS OS 11.11 through 13**, tested on 11.11, 12.11 and 13.0 (see [Compatibility](#compatibility)).
 - **No kernel TUN / CAP_NET_ADMIN:** the OpenVPN3 core terminates the tunnel in
   userspace and hands packets to an in-process gVisor netstack.
 
 ## Compatibility
 
-- **AXIS OS:** 11.x through 13.
+- **AXIS OS:** 11.11 through 13.
 - **Architectures:** `aarch64` and `armv7hf`.
 
 Tested on AXIS OS 11.11, 12.11 and 13.
@@ -51,8 +51,8 @@ web interface under **Apps -> Add app**.
 
 | Architecture | File |
 |---|---|
-| aarch64 | `OpenVPN_<version>_aarch64.eap` |
-| armv7hf | `OpenVPN_<version>_armv7hf.eap` |
+| aarch64 | `signed_OpenVPN_VPN_<version>_aarch64.eap` |
+| armv7hf | `signed_OpenVPN_VPN_<version>_armv7hf.eap` |
 
 ## Configuration
 
@@ -87,14 +87,16 @@ Set the camera's **System -> Network -> Global proxy** (HTTP/HTTPS) to
 
 | Service | Address | Purpose |
 |---|---|---|
-| Transparent forwarders | `<vpn-ip>:80 / 443 / 554` | Camera web UI, HTTPS, and RTSP over the tunnel |
-| Inbound SOCKS5 | `<vpn-ip>:1080` | Reach any camera port from the VPN |
+| Forwarded ports | `<vpn-ip>:80 / 443 / 554` | Camera web UI, HTTPS, and RTSP over the tunnel; set up to 16 ports with **Forwarded ports** |
+| Inbound SOCKS5 | `<vpn-ip>:1080` | Reach camera ports from the VPN, except services bound to `127.0.0.1` only |
 | Outbound HTTP CONNECT | `127.0.0.1:8080` | Camera -> VPN/internet |
 | Outbound SOCKS5 | `127.0.0.1:1080` | Camera -> VPN/internet for SOCKS5-aware apps |
+| Settings API | `127.0.0.1:2204` | Profile upload and settings, reached through the camera's reverse proxy (admin only) |
 
-> **Security:** the inbound SOCKS5 proxy is bound to the tunnel IP and is
-> therefore reachable by any peer on your OpenVPN network. Restrict access with
-> your VPN's own ACLs, and keep the camera behind its normal authentication.
+> **Security:** the forwarded ports and the inbound SOCKS5 proxy are bound to the
+> tunnel IP and are therefore reachable by any peer on your OpenVPN network.
+> Restrict access with your VPN's own ACLs, and keep the camera behind its normal
+> authentication.
 
 ## How it works
 
@@ -107,7 +109,7 @@ Three layers, the same pattern as the WireGuard and ZeroTier camera ACAPs:
 2. **Userspace netstack** (`lib/netstack_proxy`, Go) attaches a
    [gVisor](https://gvisor.dev/) netstack to that socketpair and runs the proxy
    layer:
-   - Transparent TCP forwarders for camera ports **80 / 443 / 554**
+   - Transparent TCP forwarders for camera ports **80 / 443 / 554** by default (**Forwarded ports** setting)
    - **Inbound SOCKS5** on `<vpn-ip>:1080` (reach any camera port from the VPN)
    - **Outbound HTTP CONNECT** on `127.0.0.1:8080` (camera -> VPN/internet)
    - **Outbound SOCKS5** on `127.0.0.1:1080`
@@ -124,9 +126,9 @@ Requires Docker or Podman.
 ARCHES=aarch64 ./build.sh  # single arch
 ```
 
-The build is two-staged: `Dockerfile.openvpn3` cross-compiles the OpenVPN3 core
-(cached base image), then `Dockerfile` builds the Go sidecar, the C bridge, and
-packages the `.eap`.
+The build is two-staged: `Dockerfile.openvpn3` fetches the OpenVPN3 sources and
+builds the static dependencies (cached base image), then `Dockerfile` compiles
+the OpenVPN3 core, builds the Go sidecar, the C bridge, and packages the `.eap`.
 
 ## Limitations
 
