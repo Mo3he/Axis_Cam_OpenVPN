@@ -5,8 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 3.11.10-1 - 2026-12-19
 
+- Changes to the app; still upstream 3.11.8.
 - The settings page now reads `PasswordSet` from the app API instead of `param.cgi`, which always shows `******`, so "Saved" only shows when a password is stored.
 - The netstack sidecar now exits when its parent (`tun_probe`) dies, so a crashed or killed client no longer leaves an orphan holding the outbound proxy ports. It also reports a proxy port that is already in use by another app on stderr.
 - Declared minimum AXIS OS (`compatibleOsVersions`) lowered from 12.10.68 to 11.11, the oldest AXIS OS the app is device-tested on. AXIS OS before 12.10 ignores the field; on 10.x the settings page cannot reach the app (reverse proxies need 11.8 or later).
