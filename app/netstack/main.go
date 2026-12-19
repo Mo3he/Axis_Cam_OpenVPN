@@ -69,6 +69,17 @@ type tunnel struct {
 	wg     sync.WaitGroup
 }
 
+// reportPortUnavailable tells the app bridge, which reads the sidecar's stderr
+// through tun_probe, that an outbound proxy could not start (usually another
+// app on the camera already uses the port).
+func reportPortUnavailable(kind string, port int, err error) {
+	reason := err.Error()
+	if strings.Contains(reason, "address already in use") {
+		reason = "already in use by another app"
+	}
+	fmt.Fprintf(os.Stderr, "netstack: outbound %s proxy port %d unavailable: %s\n", kind, port, reason)
+}
+
 func parsePort(s string, def int) int {
 	if p, err := strconv.Atoi(s); err == nil && p > 0 && p < 65536 {
 		return p
@@ -279,6 +290,7 @@ func (t *tunnel) runHTTPProxy(port int) {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		slog.Error("http proxy listen failed", "port", port, "err", err)
+		reportPortUnavailable("HTTP", port, err)
 		return
 	}
 	go func() { <-t.stopCh; _ = ln.Close() }()
@@ -383,6 +395,7 @@ func (t *tunnel) runOutboundSOCKS5(port int) {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		slog.Error("outbound socks5 listen failed", "port", port, "err", err)
+		reportPortUnavailable("SOCKS5", port, err)
 		return
 	}
 	go func() { <-t.stopCh; _ = ln.Close() }()
@@ -469,6 +482,10 @@ func (t *tunnel) handleOutboundSOCKS5(c net.Conn) {
 }
 
 func main() {
+	// A peer-closed SOCK_DGRAM socketpair never reads EOF, so without this an
+	// orphaned sidecar would keep the proxy ports bound after tun_probe dies.
+	exitWithParent()
+
 	if w, err := syslog.New(syslog.LOG_INFO|syslog.LOG_USER, "OpenVPN_VPN"); err == nil {
 		slog.SetDefault(slog.New(slog.NewTextHandler(w, nil)))
 	}

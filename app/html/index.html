@@ -240,12 +240,22 @@
         document.getElementById('pass').placeholder = obj.PasswordSet ? 'Saved (leave blank to keep)' : '';
     }
 
+    // param.cgi shows a password parameter as ****** whether it is set or not,
+    // so only the app can say whether a password is saved.
+    function loadPasswordSet() {
+        fetch(API_SETTINGS + '?_=' + Date.now(), { cache:'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (obj) { if (obj) document.getElementById('pass').placeholder = obj.PasswordSet === true ? 'Saved (leave blank to keep)' : ''; })
+            .catch(function () {});
+    }
+
     fetch(PARAM + '?action=list&group=' + GROUP, { cache:'no-store' })
         .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
         .then(function (t) {
             var g = function (k) { var m = t.match(new RegExp('\\.' + k + '=(.*)')); return m ? m[1].trim() : null; };
             if (g('Username') === null && g('HttpProxyPort') === null && g('Socks5Port') === null) return Promise.reject();
-            applyParams({ Username: g('Username') || '', HttpProxyPort: g('HttpProxyPort') || '', Socks5Port: g('Socks5Port') || '', ForwardPorts: g('ForwardPorts') || '', PasswordSet: !!g('Password') });
+            applyParams({ Username: g('Username') || '', HttpProxyPort: g('HttpProxyPort') || '', Socks5Port: g('Socks5Port') || '', ForwardPorts: g('ForwardPorts') || '' });
+            loadPasswordSet();
         })
         .catch(function () {
             fetch(API_SETTINGS + '?_=' + Date.now(), { cache:'no-store' })
