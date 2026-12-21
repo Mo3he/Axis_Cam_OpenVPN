@@ -538,5 +538,6 @@ func main() {
 	go t.runOutboundSOCKS5(socksOutPort)
 
 	slog.Info("netstack proxy up", "vpn_ip", localAddr.String(), "mtu", mtu)
+	t.startKeepAlive()
 	t.wg.Wait()
 }

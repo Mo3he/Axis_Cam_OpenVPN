@@ -62,10 +62,23 @@ Open the app's settings page and:
 2. Add **Username/Password** only if your profile is not autologin. The password is never shown again or returned by the API; leave the field blank to keep it, or clear the username to remove both.
 3. Optionally change the outbound proxy ports (defaults 8080 / 1080) to avoid
    clashing with other VPN ACAPs.
-4. **Save & Restart**.
+4. Only if your VPN server ends idle sessions: set **Keep-alive**, see below.
+5. **Save & Restart**.
 
 The status page shows the connection state, the assigned **VPN IP**, and the
 proxy addresses.
+
+### Keep-alive
+
+Some VPN servers end a session that carries no traffic for a while (OpenVPN's
+`inactive` option, or a firewall in front of the server). OpenVPN's own
+`keepalive` pings do not always count as traffic. **Keep-alive** (off by default)
+sends one small DNS query through the tunnel every that many minutes (1 to 1440),
+to the DNS server the VPN sends, or to the VPN gateway when it sends none. Pick
+an interval below the idle timeout.
+
+The idle timeout is your VPN administrator's policy, and this setting
+deliberately defeats it, so only turn it on with their agreement.
 
 ### Reaching the camera from the VPN
 

@@ -5,6 +5,11 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- New **Keep-alive** setting, off by default: a small DNS query through the
+  tunnel every so many minutes, for VPN servers that end idle sessions.
+
 ## 3.11.10-1 - 2026-12-19
 
 - Changes to the app; still upstream 3.11.8.

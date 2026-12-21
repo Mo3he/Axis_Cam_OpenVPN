@@ -48,6 +48,7 @@ static char *cfg_password   = NULL;
 static char *cfg_http_port  = NULL;
 static char *cfg_socks_port = NULL;
 static char *cfg_forward_ports = NULL;
+static char *cfg_keepalive  = NULL;
 
 static void cache_set(char **field, const char *value) {
     if (!value) return;
@@ -133,6 +134,7 @@ static void load_config_cache(AXParameter *handle) {
     LOAD("HttpProxyPort", cfg_http_port)
     LOAD("Socks5Port",    cfg_socks_port)
     LOAD("ForwardPorts",  cfg_forward_ports)
+    LOAD("KeepAliveMinutes", cfg_keepalive)
 #undef LOAD
 }
 
@@ -158,10 +160,11 @@ static void write_side_config(void) {
     }
     f = fopen(PORTS_FILE, "w");
     if (f) {
-        fprintf(f, "HTTP_PORT=%s\nSOCKS_PORT=%s\nFORWARD_PORTS=%s\n",
+        fprintf(f, "HTTP_PORT=%s\nSOCKS_PORT=%s\nFORWARD_PORTS=%s\nKEEPALIVE_MINUTES=%s\n",
                 cache_get(&cfg_http_port, "8080"),
                 cache_get(&cfg_socks_port, "1080"),
-                cache_get(&cfg_forward_ports, "80,443,554"));
+                cache_get(&cfg_forward_ports, "80,443,554"),
+                cache_get(&cfg_keepalive, "0"));
         fclose(f);
         chmod(PORTS_FILE, 0644);
     }
@@ -192,6 +195,7 @@ static void parameter_changed(const gchar *name, const gchar *value,
     else if (strcmp(short_name, "HttpProxyPort") == 0) cache_set(&cfg_http_port,  value);
     else if (strcmp(short_name, "Socks5Port")    == 0) cache_set(&cfg_socks_port, value);
     else if (strcmp(short_name, "ForwardPorts")  == 0) cache_set(&cfg_forward_ports, value);
+    else if (strcmp(short_name, "KeepAliveMinutes") == 0) cache_set(&cfg_keepalive, value);
     schedule_restart();
 }
 
@@ -236,7 +240,7 @@ static void write_profile_file(const char *body, size_t len) {
 /* ── settings fallback for devices without param.cgi (GET/POST /api/settings) ── */
 
 static const char *http_param_names[] = {
-    "Username", "Password", "HttpProxyPort", "Socks5Port", "ForwardPorts"
+    "Username", "Password", "HttpProxyPort", "Socks5Port", "ForwardPorts", "KeepAliveMinutes"
 };
 
 static int http_is_known_param(const char *name) {
@@ -249,7 +253,10 @@ static void http_cache_set_by_name(const char *name, const char *value) {
     if      (strcmp(name, "Username")      == 0) cache_set(&cfg_username,   value);
     else if (strcmp(name, "Password")      == 0) cache_set(&cfg_password,   value);
     else if (strcmp(name, "HttpProxyPort") == 0) cache_set(&cfg_http_port,  value);
-    else if (strcmp(name, "Socks5Port")    == 0) cache_set(&cfg_socks_port, value);    else if (strcmp(name, "ForwardPorts")  == 0) cache_set(&cfg_forward_ports, value);}
+    else if (strcmp(name, "Socks5Port")    == 0) cache_set(&cfg_socks_port, value);
+    else if (strcmp(name, "ForwardPorts")  == 0) cache_set(&cfg_forward_ports, value);
+    else if (strcmp(name, "KeepAliveMinutes") == 0) cache_set(&cfg_keepalive, value);
+}
 
 static void http_json_append_escaped(GString *out, const char *s) {
     for (const char *p = s; *p; p++) {
@@ -490,7 +497,8 @@ int main(void) {
     write_side_config();
     start_client();
 
-    const char *params[] = {"Username", "Password", "HttpProxyPort", "Socks5Port", "ForwardPorts"};
+    const char *params[] = {"Username", "Password", "HttpProxyPort", "Socks5Port", "ForwardPorts",
+                            "KeepAliveMinutes"};
     for (size_t i = 0; i < sizeof(params) / sizeof(params[0]); i++) {
         if (!ax_parameter_register_callback(handle, params[i], parameter_changed,
                                             handle, &error)) {
