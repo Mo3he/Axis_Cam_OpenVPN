@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -22,8 +23,13 @@ var keepAliveQuery = []byte("\x00\x01\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" +
 
 // keepAliveInterval reads a number of minutes. 0 (off) for anything invalid.
 func keepAliveInterval(value string) time.Duration {
+	value = strings.TrimSpace(value)
+	if value == "" || value == "0" {
+		return 0
+	}
 	minutes, err := strconv.Atoi(value)
 	if err != nil || minutes < 1 {
+		slog.Warn("keep-alive is off: the setting is not a number of minutes", "value", value)
 		return 0
 	}
 	return time.Duration(min(minutes, maxKeepAliveMinutes)) * time.Minute
@@ -43,7 +49,8 @@ func keepAliveTarget(candidates ...string) (netip.AddrPort, bool) {
 // startKeepAlive sends a small DNS query through the tunnel every
 // KEEPALIVE_MINUTES minutes (0 or unset: off), so that an idle timeout on the
 // VPN server does not end the session of a camera nobody is viewing. The
-// packet goes to an address inside the VPN and never leaves it any other way.
+// packet only goes into the tunnel. If the VPN pushes a public DNS server, the
+// VPN server forwards it there; it holds nothing about the camera.
 func (t *tunnel) startKeepAlive() {
 	interval := keepAliveInterval(os.Getenv("KEEPALIVE_MINUTES"))
 	if interval == 0 {

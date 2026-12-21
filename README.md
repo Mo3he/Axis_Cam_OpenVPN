@@ -77,6 +77,11 @@ sends one small DNS query through the tunnel every that many minutes (1 to 1440)
 to the DNS server the VPN sends, or to the VPN gateway when it sends none. Pick
 an interval below the idle timeout.
 
+The query asks for the made-up name `keepalive.invalid` and holds nothing about
+the camera. It is about 60 bytes, so it does not help when the server's
+`inactive` option also asks for a minimum number of bytes that is higher than
+that (such as `inactive 600 10000`).
+
 The idle timeout is your VPN administrator's policy, and this setting
 deliberately defeats it, so only turn it on with their agreement.
 
