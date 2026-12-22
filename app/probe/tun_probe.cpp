@@ -46,6 +46,7 @@ const char *SIDECAR = "/usr/local/packages/OpenVPN_VPN/lib/netstack_proxy";
 std::string g_http_port = "8080";
 std::string g_socks_port = "1080";
 std::string g_forward_ports = "80,443,554";
+std::string g_keepalive_minutes = "0";
 
 std::mutex g_status_mtx;
 std::string g_state = "starting", g_vpn_ip4, g_last_event, g_last_error;
@@ -73,6 +74,8 @@ class VPNClient : public ClientAPI::OpenVPNClient {
     pid_t sidecar_pid_ = -1;    // the Go netstack proxy
     std::string vpn_cidr_ = "10.8.0.2/24";
     int mtu_ = 1500;
+    std::string gateway_;       // pushed IPv4 gateway and DNS server, may be empty
+    std::string dns_;
 
     void stop_sidecar() {
         if (sidecar_pid_ > 0) {
@@ -87,12 +90,13 @@ class VPNClient : public ClientAPI::OpenVPNClient {
     ~VPNClient() override { stop_sidecar(); }
 
     // --- TunBuilderBase: capture pushed config, spawn userspace data plane ---
-    bool tun_builder_new() override { return true; }
+    bool tun_builder_new() override { gateway_.clear(); dns_.clear(); return true; }
     bool tun_builder_set_layer(int) override { return true; }
     bool tun_builder_set_remote_address(const std::string &, bool) override { return true; }
     bool tun_builder_add_address(const std::string &address, int prefix,
-                                 const std::string &, bool ipv6, bool) override {
+                                 const std::string &gateway, bool ipv6, bool) override {
         if (!ipv6) {
+            gateway_ = gateway;
             vpn_cidr_ = address + "/" + std::to_string(prefix);
             std::lock_guard<std::mutex> lk(g_status_mtx);
             g_vpn_ip4 = address;
@@ -103,7 +107,12 @@ class VPNClient : public ClientAPI::OpenVPNClient {
     bool tun_builder_add_route(const std::string &, int, int, bool) override { return true; }
     bool tun_builder_set_mtu(int mtu) override { if (mtu > 0) mtu_ = mtu; return true; }
     bool tun_builder_set_session_name(const std::string &) override { return true; }
-    bool tun_builder_set_dns_options(const DnsOptions &) override { return true; }
+    bool tun_builder_set_dns_options(const DnsOptions &dns) override {
+        for (const auto &server : dns.servers)
+            for (const auto &a : server.second.addresses)
+                if (dns_.empty() && a.address.find(':') == std::string::npos) dns_ = a.address;
+        return true;
+    }
 
     int tun_builder_establish() override {
         stop_sidecar();
@@ -128,6 +137,9 @@ class VPNClient : public ClientAPI::OpenVPNClient {
             dup2(fds[1], 3);
             if (fds[0] > 3) close(fds[0]);
             if (fds[1] > 3) close(fds[1]);
+            setenv("KEEPALIVE_MINUTES", g_keepalive_minutes.c_str(), 1);
+            setenv("VPN_DNS", dns_.c_str(), 1);
+            setenv("VPN_GATEWAY", gateway_.c_str(), 1);
             execl(SIDECAR, "netstack_proxy", "3", vpn_cidr_.c_str(),
                   std::to_string(mtu_).c_str(), g_http_port.c_str(),
                   g_socks_port.c_str(), g_forward_ports.c_str(), (char *)nullptr);
@@ -201,6 +213,7 @@ void load_ports(const char *path) {
         if (k == "HTTP_PORT") g_http_port = v;
         else if (k == "SOCKS_PORT") g_socks_port = v;
         else if (k == "FORWARD_PORTS") g_forward_ports = v;
+        else if (k == "KEEPALIVE_MINUTES") g_keepalive_minutes = v;
     }
 }
 

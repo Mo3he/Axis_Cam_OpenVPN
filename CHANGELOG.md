@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   The camera's own API can still be misused this way, which Axis
   [can't change](https://www.axis.com/files/faq/Advisory_Cross-Site_Request_Forgery.pdf):
   don't open other websites while logged in as an administrator.
+- New **Keep-alive** setting, off by default: a small DNS query through the
+  tunnel every so many minutes, for VPN servers that end idle sessions.
 
 ## 3.11.10-1 - 2026-12-19
 

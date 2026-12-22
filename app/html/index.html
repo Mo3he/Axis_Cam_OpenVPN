@@ -122,6 +122,7 @@
                 <div class="settings-row"><label class="settings-label" for="httpPort">Outbound HTTP proxy port</label><input class="settings-input" id="httpPort" type="text" placeholder="8080" autocomplete="off"></div>
                 <div class="settings-row"><label class="settings-label" for="socksPort">Outbound SOCKS5 port</label><input class="settings-input" id="socksPort" type="text" placeholder="1080" autocomplete="off"></div>
                 <div class="settings-row"><label class="settings-label" for="forwardPorts">Forwarded ports</label><input class="settings-input" id="forwardPorts" type="text" placeholder="80,443,554" autocomplete="off" spellcheck="false"></div>
+                <div class="settings-row"><label class="settings-label" for="keepAlive">Keep-alive (minutes, 0 = off)</label><input class="settings-input" id="keepAlive" type="text" inputmode="numeric" placeholder="0" autocomplete="off"><span class="settings-hint">Only needed when the VPN server ends idle sessions. Ask the VPN administrator first.</span></div>
             </div>
             <div class="settings-actions">
                 <span class="save-status" id="savestatus"></span>
@@ -237,6 +238,7 @@
         if (typeof obj.HttpProxyPort === 'string') document.getElementById('httpPort').value = obj.HttpProxyPort;
         if (typeof obj.Socks5Port === 'string') document.getElementById('socksPort').value = obj.Socks5Port;
         if (typeof obj.ForwardPorts === 'string') document.getElementById('forwardPorts').value = obj.ForwardPorts;
+        if (typeof obj.KeepAliveMinutes === 'string') document.getElementById('keepAlive').value = obj.KeepAliveMinutes;
         document.getElementById('pass').placeholder = obj.PasswordSet ? 'Saved (leave blank to keep)' : '';
     }
 
@@ -254,7 +256,7 @@
         .then(function (t) {
             var g = function (k) { var m = t.match(new RegExp('\\.' + k + '=(.*)')); return m ? m[1].trim() : null; };
             if (g('Username') === null && g('HttpProxyPort') === null && g('Socks5Port') === null) return Promise.reject();
-            applyParams({ Username: g('Username') || '', HttpProxyPort: g('HttpProxyPort') || '', Socks5Port: g('Socks5Port') || '', ForwardPorts: g('ForwardPorts') || '' });
+            applyParams({ Username: g('Username') || '', HttpProxyPort: g('HttpProxyPort') || '', Socks5Port: g('Socks5Port') || '', ForwardPorts: g('ForwardPorts') || '', KeepAliveMinutes: g('KeepAliveMinutes') || '' });
             loadPasswordSet();
         })
         .catch(function () {
@@ -281,6 +283,10 @@
         var hp = document.getElementById('httpPort').value || '8080';
         var sp = document.getElementById('socksPort').value || '1080';
         var fp = document.getElementById('forwardPorts').value.trim() || '80,443,554';
+        var ka = document.getElementById('keepAlive').value.trim() || '0';
+        if (!/^\d+$/.test(ka) || +ka > 1440) {
+            st.className = 'save-status err'; st.textContent = 'Keep-alive must be a whole number of minutes from 0 to 1440.'; return;
+        }
 
         // A blank password keeps the saved one; clearing the username clears both.
         var sendPw = pw !== '' || u === '';
@@ -289,12 +295,14 @@
             + (sendPw ? '&' + GROUP + '.Password=' + encodeURIComponent(pw) : '')
             + '&' + GROUP + '.HttpProxyPort=' + encodeURIComponent(hp)
             + '&' + GROUP + '.Socks5Port=' + encodeURIComponent(sp)
-            + '&' + GROUP + '.ForwardPorts=' + encodeURIComponent(fp);
+            + '&' + GROUP + '.ForwardPorts=' + encodeURIComponent(fp)
+            + '&' + GROUP + '.KeepAliveMinutes=' + encodeURIComponent(ka);
         var apiBody = 'Username=' + encodeURIComponent(u)
             + (sendPw ? '&Password=' + encodeURIComponent(pw) : '')
             + '&HttpProxyPort=' + encodeURIComponent(hp)
             + '&Socks5Port=' + encodeURIComponent(sp)
-            + '&ForwardPorts=' + encodeURIComponent(fp);
+            + '&ForwardPorts=' + encodeURIComponent(fp)
+            + '&KeepAliveMinutes=' + encodeURIComponent(ka);
 
         function postProfile() {
             if (!profile) return Promise.resolve('OK');

@@ -55,6 +55,11 @@
           "name": "ForwardPorts",
           "default": "80,443,554",
           "type": "string"
+        },
+        {
+          "name": "KeepAliveMinutes",
+          "default": "0",
+          "type": "string"
         }
       ]
     }
