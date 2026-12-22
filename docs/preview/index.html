@@ -1,149 +1,106 @@
 <!DOCTYPE html>
-<html lang="en" data-preview-app="openvpn">
+<html lang="en" data-preview-app="openvpn"
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>OpenVPN Client</title>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'">
-    <script src="mock.js"></script>
-    <style>
-        :root {
-            --bg:#0f1117; --surface:#181b23; --surface2:#1e2230; --border:#262a35;
-            --text:#e4e6ed; --muted:#8b8fa3; --accent:#2e2d2d;
-            --green:#22c55e; --yellow:#f59e0b; --red:#ef4444; --radius:10px;
-            --mono:'SF Mono',SFMono-Regular,Consolas,Menlo,monospace;
-        }
-        [data-theme="light"] {
-            --bg:#f5f6f8; --surface:#fff; --surface2:#f0f1f4; --border:#e0e3e8;
-            --text:#1a1a2e; --muted:#6b7084;
-        }
-        * { box-sizing:border-box; margin:0; padding:0; }
-        body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-               background:var(--bg); color:var(--text); padding:20px; font-size:14px;
-               max-width:720px; margin:0 auto; line-height:1.5; }
-        .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
-        .header h1 { font-size:18px; font-weight:700; }
-        .theme-btn { background:var(--surface); border:1px solid var(--border); color:var(--muted);
-                     cursor:pointer; border-radius:8px; padding:6px; display:flex; }
-        .theme-btn svg { width:16px; height:16px; }
-        .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-                padding:20px; margin-bottom:14px; }
-        .card-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px;
-                      color:var(--muted); margin-bottom:14px; }
-        .status-banner { display:flex; align-items:center; gap:12px; padding:14px 16px;
-                         border-radius:8px; margin-bottom:16px; }
-        .status-banner.connected { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.2); }
-        .status-banner.connecting { background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.2); }
-        .status-banner.disconnected { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.2); }
-        .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
-        .status-banner.connected .dot { background:var(--green); box-shadow:0 0 0 3px rgba(34,197,94,.2); }
-        .status-banner.connecting .dot { background:var(--yellow); box-shadow:0 0 0 3px rgba(245,158,11,.2); animation:pulse 1.5s infinite; }
-        .status-banner.disconnected .dot { background:var(--red); box-shadow:0 0 0 3px rgba(239,68,68,.2); }
-        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
-        .status-text { font-size:14px; font-weight:600; }
-        .status-banner.connected .status-text { color:var(--green); }
-        .status-banner.connecting .status-text { color:var(--yellow); }
-        .status-banner.disconnected .status-text { color:var(--red); }
-        .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-        .info-item { background:var(--surface2); border-radius:8px; padding:12px 14px; }
-        .info-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.4px;
-                      color:var(--muted); margin-bottom:4px; }
-        .info-value { font-size:14px; font-weight:600; font-family:var(--mono); word-break:break-all; }
-        .settings-form { display:flex; flex-direction:column; gap:12px; }
-        .settings-row { display:flex; flex-direction:column; gap:4px; }
-        .settings-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
-        .settings-input, textarea.settings-input { background:var(--surface2); border:1px solid var(--border);
-            border-radius:6px; color:var(--text); font-size:13px; font-family:var(--mono); padding:8px 10px; width:100%; outline:none; }
-        textarea.settings-input { min-height:150px; resize:vertical; }
-        .settings-input:focus { border-color:var(--muted); }
-        .settings-hint { font-size:11px; color:var(--muted); }
-        .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-        .settings-actions { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:4px; }
-        .save-btn { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:8px 18px;
-                    font-size:13px; font-weight:600; cursor:pointer; }
-        .save-btn:disabled { opacity:.5; cursor:default; }
-        .save-status { font-size:12px; color:var(--muted); }
-        .save-status.ok { color:var(--green); } .save-status.err { color:var(--red); }
-        .log-controls { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-        .log-toggle { font-size:12px; color:var(--muted); background:none; border:none; cursor:pointer; font-weight:600; }
-        .log-box { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px;
-                   max-height:360px; overflow-y:auto; font-family:var(--mono); font-size:11.5px; line-height:1.7;
-                   color:var(--muted); white-space:pre-wrap; word-break:break-all; }
-        .log-line .msg-err { color:var(--red); } .log-line .msg-warn { color:var(--yellow); }
-        .log-line .msg-ok { color:var(--green); } .log-line .ts { opacity:.6; }
-        .refresh-bar { display:flex; align-items:center; justify-content:center; gap:6px; padding:8px;
-                       font-size:11px; color:var(--muted); }
-        @media (max-width:480px){ body{padding:14px;} .info-grid,.row2{grid-template-columns:1fr;} }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenVPN Client</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; media-src 'none'; object-src 'none'; base-uri 'none'">
+<link rel="stylesheet" href="style.css">
+<script src="mock.js"></script>
+<script src="page.js"></script>
+<script src="menu.js"></script>
 </head>
 <body>
-    <div class="header">
-        <h1>OpenVPN Client</h1>
-        <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">
-            <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-            <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-    </div>
+  <header>
+    <span class="app">OpenVPN Client</span>
+    <span id="banner" class="state connecting" role="status"><span class="dot"></span><span id="state" class="text">Loading...</span></span>
+    <button id="theme" type="button" title="Light or dark" aria-label="Light or dark"></button>
+  </header>
+  <nav>
+    <a href="#connection" data-icon="connection">Connection</a>
+    <a href="#settings" data-icon="settings">Settings</a>
+    <a href="#log" data-icon="log">Log</a>
+    <a href="https://github.com/Mo3he/Axis_Cam_OpenVPN" class="source" data-icon="source" target="_blank" rel="noopener">Source and licenses</a>
+  </nav>
 
-    <div id="banner" class="status-banner connecting"><span class="dot"></span><span id="state" class="status-text">Loading...</span></div>
-
+  <main class="page">
+  <section class="view" data-view="connection">
+    <div class="title"><h1>Connection</h1><span class="sub">Refreshed every 4 seconds</span></div>
     <div class="card">
-        <div class="card-title">Connection</div>
-        <div class="info-grid">
-            <div class="info-item"><div class="info-label">VPN IP</div><div class="info-value" id="ip">-</div></div>
-            <div class="info-item"><div class="info-label">State</div><div class="info-value" id="st">-</div></div>
-        </div>
-        <div class="settings-hint" id="err" style="margin-top:10px;color:var(--red);"></div>
+      <h2>State</h2>
+      <dl class="facts">
+        <div><dt>VPN IP</dt><dd id="ip">-</dd></div>
+        <div><dt>State</dt><dd id="st">-</dd></div>
+      </dl>
+      <div class="err" id="err"></div>
     </div>
-
     <div class="card">
-        <div class="card-title">Access</div>
-        <div class="info-grid">
-            <div class="info-item"><div class="info-label">Reach camera from VPN</div><div class="info-value" id="reach">-</div></div>
-            <div class="info-item"><div class="info-label">Inbound SOCKS5 (from VPN)</div><div class="info-value" id="insocks">-</div></div>
-            <div class="info-item"><div class="info-label">Outbound HTTP proxy</div><div class="info-value" id="httpproxy">http://127.0.0.1:8080</div></div>
-            <div class="info-item"><div class="info-label">Outbound SOCKS5</div><div class="info-value" id="outsocks">127.0.0.1:1080</div></div>
-        </div>
-        <div class="settings-hint" style="margin-top:10px;">Ports 80/443/554 on the VPN IP are forwarded to the camera. Set the camera's global HTTP proxy to the outbound proxy to route its traffic through the VPN.</div>
+      <h2>Access</h2>
+      <dl class="facts">
+        <div><dt>Reach camera from VPN<small>The forwarded ports on the VPN IP go to the camera</small></dt><dd id="reach">-</dd></div>
+        <div><dt>Inbound SOCKS5<small>From the VPN</small></dt><dd id="insocks">-</dd></div>
+        <div><dt>Outbound HTTP proxy<small>Set it as the camera's global HTTP proxy to send its traffic through the VPN</small></dt><dd id="httpproxy">http://127.0.0.1:8080</dd></div>
+        <div><dt>Outbound SOCKS5</dt><dd id="outsocks">127.0.0.1:1080</dd></div>
+      </dl>
     </div>
+  </section>
 
+  <section class="view" data-view="settings" hidden>
+    <div class="title"><h1>Settings</h1><span class="sub">The camera as an OpenVPN client</span></div>
+    <div class="toolbar sticky">
+      <button class="primary" id="save" type="button">Save &amp; Restart</button>
+      <label class="btn">Open .ovpn file<input type="file" id="ovpnFile" accept=".ovpn,.conf,text/plain"></label>
+      <div class="msg" id="savestatus" role="status"></div>
+    </div>
     <div class="card">
-        <div class="card-title">Settings</div>
-        <div class="settings-form">
-            <div class="settings-row">
-                <label class="settings-label" for="profile">OpenVPN profile (.ovpn, inline certs supported)</label>
-                <textarea class="settings-input" id="profile" placeholder="client&#10;dev tun&#10;proto udp&#10;remote vpn.example.com 1194&#10;..."></textarea>
-                <span class="settings-hint">Paste your full .ovpn here, or use the file picker below.</span>
-                <input type="file" id="ovpnFile" accept=".ovpn,.conf,text/plain" style="margin-top:6px;font-size:12px;color:var(--muted);">
-            </div>
-            <div class="row2">
-                <div class="settings-row"><label class="settings-label" for="user">Username (optional)</label><input class="settings-input" id="user" type="text" autocomplete="off"></div>
-                <div class="settings-row"><label class="settings-label" for="pass">Password (optional)</label><input class="settings-input" id="pass" type="password" autocomplete="off"></div>
-            </div>
-            <div class="row2">
-                <div class="settings-row"><label class="settings-label" for="httpPort">Outbound HTTP proxy port</label><input class="settings-input" id="httpPort" type="text" placeholder="8080" autocomplete="off"></div>
-                <div class="settings-row"><label class="settings-label" for="socksPort">Outbound SOCKS5 port</label><input class="settings-input" id="socksPort" type="text" placeholder="1080" autocomplete="off"></div>
-                <div class="settings-row"><label class="settings-label" for="forwardPorts">Forwarded ports</label><input class="settings-input" id="forwardPorts" type="text" placeholder="80,443,554" autocomplete="off" spellcheck="false"></div>
-            </div>
-            <div class="settings-actions">
-                <span class="save-status" id="savestatus"></span>
-                <button class="save-btn" id="save">Save &amp; Restart</button>
-            </div>
-        </div>
+      <h2>Server</h2>
+      <div class="row">
+        <label for="profile">OpenVPN profile</label>
+        <div class="help">Paste the full .ovpn file here, or open it with the button above. Certificates inside the file work. Leave empty to keep the saved profile.</div>
+        <div class="field"><textarea id="profile" spellcheck="false" placeholder="client&#10;dev tun&#10;proto udp&#10;remote vpn.example.com 1194&#10;..."></textarea></div>
+      </div>
+      <div class="row">
+        <label for="user">Username</label>
+        <div class="help">Optional.</div>
+        <div class="field"><input id="user" type="text" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="pass">Password</label>
+        <div class="help">Optional. It is never shown again after saving.</div>
+        <div class="field"><input id="pass" type="password" autocomplete="off"></div>
+      </div>
     </div>
-
     <div class="card">
-        <div class="log-controls">
-            <div class="card-title" style="margin-bottom:0;">Service Log</div>
-            <button class="log-toggle" id="log-scroll-btn">Scroll to bottom</button>
-        </div>
-        <div class="log-box" id="log-box">Loading logs...</div>
+      <h2>Ports</h2>
+      <div class="row">
+        <label for="forwardPorts">Forwarded ports</label>
+        <div class="help">The camera's ports that are reachable over the VPN.</div>
+        <div class="field"><input id="forwardPorts" type="text" placeholder="80,443,554" spellcheck="false" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="httpPort">Outbound HTTP proxy port</label>
+        <div class="help">For the camera's global proxy and MQTT.</div>
+        <div class="field"><input id="httpPort" type="text" placeholder="8080" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="socksPort">Outbound SOCKS5 port</label>
+        <div class="help">For ACAP apps.</div>
+        <div class="field"><input id="socksPort" type="text" placeholder="1080" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label for="keepAlive">Keep-alive</label>
+        <div class="help">Minutes, 0 = off. Only needed when the VPN server ends idle sessions. Ask the VPN administrator first.</div>
+        <div class="field"><input id="keepAlive" type="text" placeholder="0" inputmode="numeric" autocomplete="off"></div>
+      </div>
     </div>
+  </section>
 
-    <div class="refresh-bar">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        <span>Auto-refresh every 4s</span>
-    </div>
+  <section class="view" data-view="log" hidden>
+    <div class="title"><h1>Log</h1><span class="sub">Refreshed every 4 seconds</span></div>
+    <div class="toolbar"><button id="log-scroll-btn" type="button">Scroll to bottom</button></div>
+    <div class="log-box" id="log-box" tabindex="0">Loading logs...</div>
+  </section>
+  </main>
 
 <script>
 (function () {
@@ -153,25 +110,16 @@
     var logBox = document.getElementById('log-box');
     var autoScroll = true;
 
-    // Theme
-    var root = document.documentElement, sun = document.getElementById('iconSun'), moon = document.getElementById('iconMoon');
-    function applyTheme(t) {
-        if (t === 'light') { root.setAttribute('data-theme','light'); sun.style.display='none'; moon.style.display='block'; }
-        else { root.removeAttribute('data-theme'); sun.style.display='block'; moon.style.display='none'; }
-    }
-    var stored = localStorage.getItem('ovpn-theme');
-    if (stored) applyTheme(stored);
-    else if (window.matchMedia('(prefers-color-scheme: light)').matches) applyTheme('light');
-    document.getElementById('themeToggle').addEventListener('click', function () {
-        var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-        localStorage.setItem('ovpn-theme', next); applyTheme(next);
-    });
-
     document.getElementById('log-scroll-btn').addEventListener('click', function () {
         logBox.scrollTop = logBox.scrollHeight; autoScroll = true;
     });
     logBox.addEventListener('scroll', function () {
         autoScroll = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
+    });
+
+    // A hidden box cannot scroll: go to the newest line when the log is opened.
+    document.querySelector('[data-view="log"]').addEventListener('viewshown', function () {
+        logBox.scrollTop = logBox.scrollHeight; autoScroll = true;
     });
 
     var LABELS = { connected:'Connected', connecting:'Connecting...', tun_established:'Connecting...',
@@ -188,9 +136,10 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (j) {
                 if (!j) return;
-                document.getElementById('banner').className = 'status-banner ' + bannerClass(j.state);
+                document.getElementById('banner').className = 'state ' + bannerClass(j.state);
                 document.getElementById('state').textContent = LABELS[j.state] || j.state;
                 document.getElementById('st').textContent = j.state || '-';
+                if (j.state === 'waiting_config') openFirst('settings');
                 var ip = j.vpn_ip4 || '-';
                 document.getElementById('ip').textContent = ip;
                 document.getElementById('err').textContent = j.last_error || '';
@@ -239,6 +188,17 @@
         if (typeof obj.HttpProxyPort === 'string') document.getElementById('httpPort').value = obj.HttpProxyPort;
         if (typeof obj.Socks5Port === 'string') document.getElementById('socksPort').value = obj.Socks5Port;
         if (typeof obj.ForwardPorts === 'string') document.getElementById('forwardPorts').value = obj.ForwardPorts;
+        if (typeof obj.KeepAliveMinutes === 'string') document.getElementById('keepAlive').value = obj.KeepAliveMinutes;
+        document.getElementById('pass').placeholder = obj.PasswordSet ? 'Saved (leave blank to keep)' : '';
+    }
+
+    // param.cgi shows a password parameter as ****** whether it is set or not,
+    // so only the app can say whether a password is saved.
+    function loadPasswordSet() {
+        fetch(API_SETTINGS + '?_=' + Date.now(), { cache:'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (obj) { if (obj) document.getElementById('pass').placeholder = obj.PasswordSet === true ? 'Saved (leave blank to keep)' : ''; })
+            .catch(function () {});
     }
 
     fetch(PARAM + '?action=list&group=' + GROUP, { cache:'no-store' })
@@ -246,7 +206,8 @@
         .then(function (t) {
             var g = function (k) { var m = t.match(new RegExp('\\.' + k + '=(.*)')); return m ? m[1].trim() : null; };
             if (g('Username') === null && g('HttpProxyPort') === null && g('Socks5Port') === null) return Promise.reject();
-            applyParams({ Username: g('Username') || '', HttpProxyPort: g('HttpProxyPort') || '', Socks5Port: g('Socks5Port') || '', ForwardPorts: g('ForwardPorts') || '' });
+            applyParams({ Username: g('Username') || '', HttpProxyPort: g('HttpProxyPort') || '', Socks5Port: g('Socks5Port') || '', ForwardPorts: g('ForwardPorts') || '', KeepAliveMinutes: g('KeepAliveMinutes') || '' });
+            loadPasswordSet();
         })
         .catch(function () {
             fetch(API_SETTINGS + '?_=' + Date.now(), { cache:'no-store' })
@@ -265,29 +226,37 @@
     document.getElementById('save').addEventListener('click', function () {
         var profile = document.getElementById('profile').value;
         var st = document.getElementById('savestatus');
-        st.className = 'save-status'; st.textContent = 'Saving...';
+        st.className = 'msg'; st.textContent = 'Saving...';
 
         var u  = document.getElementById('user').value;
         var pw = document.getElementById('pass').value;
         var hp = document.getElementById('httpPort').value || '8080';
         var sp = document.getElementById('socksPort').value || '1080';
         var fp = document.getElementById('forwardPorts').value.trim() || '80,443,554';
+        var ka = document.getElementById('keepAlive').value.trim() || '0';
+        if (!/^\d+$/.test(ka) || +ka > 1440) {
+            st.className = 'msg err'; st.textContent = 'Keep-alive must be a whole number of minutes from 0 to 1440.'; return;
+        }
 
+        // A blank password keeps the saved one; clearing the username clears both.
+        var sendPw = pw !== '' || u === '';
         var cgiBody = 'action=update'
             + '&' + GROUP + '.Username=' + encodeURIComponent(u)
-            + '&' + GROUP + '.Password=' + encodeURIComponent(pw)
+            + (sendPw ? '&' + GROUP + '.Password=' + encodeURIComponent(pw) : '')
             + '&' + GROUP + '.HttpProxyPort=' + encodeURIComponent(hp)
             + '&' + GROUP + '.Socks5Port=' + encodeURIComponent(sp)
-            + '&' + GROUP + '.ForwardPorts=' + encodeURIComponent(fp);
+            + '&' + GROUP + '.ForwardPorts=' + encodeURIComponent(fp)
+            + '&' + GROUP + '.KeepAliveMinutes=' + encodeURIComponent(ka);
         var apiBody = 'Username=' + encodeURIComponent(u)
-            + '&Password=' + encodeURIComponent(pw)
+            + (sendPw ? '&Password=' + encodeURIComponent(pw) : '')
             + '&HttpProxyPort=' + encodeURIComponent(hp)
             + '&Socks5Port=' + encodeURIComponent(sp)
-            + '&ForwardPorts=' + encodeURIComponent(fp);
+            + '&ForwardPorts=' + encodeURIComponent(fp)
+            + '&KeepAliveMinutes=' + encodeURIComponent(ka);
 
         function postProfile() {
             if (!profile) return Promise.resolve('OK');
-            return fetch('api/profile', { method:'POST', headers:{'Content-Type':'text/plain'}, body:profile })
+            return fetch('api/profile', { method:'POST', headers:{'Content-Type':'text/plain', 'X-OpenVPN-Action': 'save'}, body:profile })
                 .then(function (r) { return r.text(); });
         }
 
@@ -295,13 +264,18 @@
             .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
             .catch(function () {
                 // param.cgi unavailable: use the app's settings endpoint.
-                return fetch(API_SETTINGS, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:apiBody })
+                return fetch(API_SETTINGS, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded', 'X-OpenVPN-Action': 'save'}, body:apiBody })
                     .then(function (r) { return r.ok ? r.text() : Promise.reject(); });
             })
             .then(function () { return postProfile(); })
-            .then(function (tx) { st.className = /OK/i.test(tx) ? 'save-status ok' : 'save-status err';
+            .then(function (tx) {
+                                  if (/OK/i.test(tx) && sendPw) {
+                                      document.getElementById('pass').value = '';
+                                      document.getElementById('pass').placeholder = pw ? 'Saved (leave blank to keep)' : '';
+                                  }
+                                  st.className = /OK/i.test(tx) ? 'msg ok' : 'msg err';
                                   st.textContent = /OK/i.test(tx) ? 'Saved. Restarting...' : ('Error: ' + tx); })
-            .catch(function (e) { st.className = 'save-status err'; st.textContent = 'Error: ' + (e || 'save failed'); });
+            .catch(function (e) { st.className = 'msg err'; st.textContent = 'Error: ' + (e || 'save failed'); });
     });
 
     pollStatus(); pollLogs();
