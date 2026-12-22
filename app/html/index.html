@@ -132,9 +132,8 @@
 
     function pollStatus() {
         fetch('status.json?_=' + Date.now(), { cache:'no-store' })
-            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
             .then(function (j) {
-                if (!j) return;
                 document.getElementById('banner').className = 'state ' + bannerClass(j.state);
                 document.getElementById('state').textContent = LABELS[j.state] || j.state;
                 document.getElementById('st').textContent = j.state || '-';
@@ -152,7 +151,10 @@
                     document.getElementById('reach').textContent = '-';
                     document.getElementById('insocks').textContent = '-';
                 }
-            }).catch(function () {});
+            }).catch(function () {
+                document.getElementById('banner').className = 'state disconnected';
+                document.getElementById('state').textContent = 'No answer';
+            });
     }
 
     function classify(msg) {
@@ -261,19 +263,25 @@
 
         fetch(PARAM, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:cgiBody })
             .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+            // With HTTP 200 too, param.cgi can answer "# Error: ...": nothing is saved then.
+            .then(function (t) { return /^OK/.test(t.trim()) ? t : Promise.reject(); })
             .catch(function () {
-                // param.cgi unavailable: use the app's settings endpoint.
+                // param.cgi unavailable or refused: use the app's settings endpoint.
                 return fetch(API_SETTINGS, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded', 'X-OpenVPN-Action': 'save'}, body:apiBody })
-                    .then(function (r) { return r.ok ? r.text() : Promise.reject(); });
+                    .then(function (r) {
+                        if (r.ok) return r.text();
+                        // 500 from the app says what was not saved.
+                        return r.text().then(function (t) { throw r.status === 500 && /^not saved/.test(t) ? t : ''; });
+                    });
             })
             .then(function () { return postProfile(); })
             .then(function (tx) {
-                                  if (/OK/i.test(tx) && sendPw) {
+                                  if (/^OK/.test(tx) && sendPw) {
                                       document.getElementById('pass').value = '';
                                       document.getElementById('pass').placeholder = pw ? 'Saved (leave blank to keep)' : '';
                                   }
-                                  st.className = /OK/i.test(tx) ? 'msg ok' : 'msg err';
-                                  st.textContent = /OK/i.test(tx) ? 'Saved. Restarting...' : ('Error: ' + tx); })
+                                  st.className = /^OK/.test(tx) ? 'msg ok' : 'msg err';
+                                  st.textContent = /^OK/.test(tx) ? 'Saved. Restarting...' : ('Error: ' + tx); })
             .catch(function (e) { st.className = 'msg err'; st.textContent = 'Error: ' + (e || 'save failed'); });
     });
 

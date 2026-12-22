@@ -114,6 +114,22 @@ static gboolean watchdog_cb(gpointer G_GNUC_UNUSED data) {
     return G_SOURCE_CONTINUE;
 }
 
+/* In-place upgrades don't always register new manifest params (param.cgi then
+ * rejects the whole save); ax_parameter_add fails harmlessly if it exists. */
+static void ensure_param(AXParameter *handle, const char *name, const char *def, const char *type) {
+    GError *err = NULL;
+    if (!ax_parameter_add(handle, name, def, type, &err)) {
+        if (err) g_error_free(err);
+        err = NULL;
+        gchar *value = NULL;
+        if (!ax_parameter_get(handle, name, &value, &err)) {
+            syslog(LOG_WARNING, "setting %s is missing: %s", name, err ? err->message : "unknown");
+            if (err) g_error_free(err);
+        }
+        g_free(value);
+    }
+}
+
 /* ── config ──────────────────────────────────────────────────────────────── */
 
 static void load_config_cache(AXParameter *handle) {
@@ -342,8 +358,9 @@ static gchar *http_url_decode(const char *s, size_t len) {
     return decoded;
 }
 
-/* Apply a urlencoded body of Name=value pairs. Returns the number applied. */
-static int http_apply_settings(const char *body, size_t len) {
+/* Apply a urlencoded body of Name=value pairs. Returns the number applied; the
+ * names that could not be saved are added to failed. */
+static int http_apply_settings(const char *body, size_t len, GString *failed) {
     int applied = 0;
     size_t start = 0;
     for (size_t i = 0; i <= len; i++) {
@@ -370,6 +387,7 @@ static int http_apply_settings(const char *body, size_t len) {
                             syslog(LOG_WARNING, "http set %s failed: %s",
                                    name, err ? err->message : "unknown");
                             if (err) g_error_free(err);
+                            g_string_append_printf(failed, "%s%s", failed->len ? ", " : "", name);
                         }
                     }
                     g_free(name);
@@ -452,10 +470,17 @@ static gboolean http_on_incoming(GSocketService *service G_GNUC_UNUSED,
         const char *body = req->str + header_end;
         size_t body_len = req->len - header_end;
         if (body_len > content_length) body_len = content_length;
-        int applied = http_apply_settings(body, body_len);
+        GString *failed = g_string_new(NULL);
+        int applied = http_apply_settings(body, body_len, failed);
         syslog(LOG_INFO, "settings http: applied %d parameter(s)", applied);
-        schedule_restart();
-        http_send(out, "200 OK", "text/plain", "OK");
+        if (applied) schedule_restart();
+        if (failed->len) {
+            g_string_prepend(failed, "not saved: ");
+            http_send(out, "500 Internal Server Error", "text/plain", failed->str);
+        } else {
+            http_send(out, "200 OK", "text/plain", "OK");
+        }
+        g_string_free(failed, TRUE);
     } else {
         http_send(out, "404 Not Found", "text/plain", "Not found");
     }
@@ -511,6 +536,8 @@ int main(void) {
     }
     param_lines_watch(handle);
     g_ax_handle = handle;
+
+    ensure_param(handle, "KeepAliveMinutes", "0", "string");
 
     load_config_cache(handle);
     write_side_config();

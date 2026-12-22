@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - The page tells when there is a newer version, with a link to it, and has a
   *Check for updates* button. The browser asks GitHub at most once a day.
 - The menu can be reduced to its icons, with the button at the left of the header.
+- Fixed: the page said "Saved" when the camera had refused the settings. It now says
+  what was not saved. After an update from an older version, *Keep-alive* is added
+  to the settings by the app itself, so that saving works.
+- The state says "No answer" when the app does not answer, not "Loading" for ever.
 
 ## 3.11.10-1 - 2026-12-19
 
