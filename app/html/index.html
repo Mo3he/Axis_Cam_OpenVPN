@@ -298,7 +298,7 @@
 
         function postProfile() {
             if (!profile) return Promise.resolve('OK');
-            return fetch('api/profile', { method:'POST', headers:{'Content-Type':'text/plain'}, body:profile })
+            return fetch('api/profile', { method:'POST', headers:{'Content-Type':'text/plain', 'X-OpenVPN-Action': 'save'}, body:profile })
                 .then(function (r) { return r.text(); });
         }
 
@@ -306,7 +306,7 @@
             .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
             .catch(function () {
                 // param.cgi unavailable: use the app's settings endpoint.
-                return fetch(API_SETTINGS, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:apiBody })
+                return fetch(API_SETTINGS, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded', 'X-OpenVPN-Action': 'save'}, body:apiBody })
                     .then(function (r) { return r.ok ? r.text() : Promise.reject(); });
             })
             .then(function () { return postProfile(); })
