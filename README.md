@@ -54,6 +54,10 @@ web interface under **Apps -> Add app**.
 | aarch64 | `signed_OpenVPN_VPN_<version>_aarch64.eap` |
 | armv7hf | `signed_OpenVPN_VPN_<version>_armv7hf.eap` |
 
+The settings page tells when there is a newer version. For that, the browser that
+shows the page (not the camera) asks GitHub for the newest release, at most once a day
+and when you press *Check for updates*.
+
 ## Configuration
 
 Open the app's settings page and:
