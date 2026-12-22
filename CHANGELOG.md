@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   don't open other websites while logged in as an administrator.
 - New **Keep-alive** setting, off by default: a small DNS query through the
   tunnel every so many minutes, for VPN servers that end idle sessions.
+- A setting changed through the camera's own API (`param.cgi`) in the moment the
+  app starts is now used about 5 seconds later. Before, the app could miss it
+  and work with the old value until its next restart.
 
 ## 3.11.10-1 - 2026-12-19
 

@@ -519,7 +519,7 @@ int main(void) {
     const char *params[] = {"Username", "Password", "HttpProxyPort", "Socks5Port", "ForwardPorts",
                             "KeepAliveMinutes"};
     for (size_t i = 0; i < sizeof(params) / sizeof(params[0]); i++) {
-        if (!ax_parameter_register_callback(handle, params[i], parameter_changed,
+        if (!param_lines_register(handle, params[i], parameter_changed,
                                             handle, &error)) {
             if (error) { g_error_free(error); error = NULL; }
         }
