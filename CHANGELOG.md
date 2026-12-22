@@ -5,8 +5,9 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 3.11.10-2 - 2026-12-22
 
+- Changes to the app; still upstream 3.11.9.
 - **Security:** another website could change the app's settings through the
   browser of somebody who was logged in to the camera. Changes now need the
   header `X-OpenVPN-Action`, which other websites can't send. Scripts that change
