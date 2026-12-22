@@ -7,7 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## 3.11.10-2 - 2026-12-22
 
-- Changes to the app; still upstream 3.11.9.
+- **Security:** OpenVPN3 Core is updated from 3.11.8 to 3.11.9, which fixes:
+  - With the old 64-bit ciphers (BF-CBC, DES-CBC, DES-EDE3-CBC) the data was sent
+    through the VPN **unencrypted**, and nothing could be received (since 3.9). Other
+    ciphers, such as AES-GCM and ChaCha20-Poly1305, are not affected
+    ([6d7a24f](https://github.com/OpenVPN/openvpn3/commit/6d7a24f0c)).
+  - With the newer "epoch" data format, packets that could not be decrypted were
+    passed on as if they were genuine, and one kind of packet could crash the
+    VPN ([1a3a49c](https://github.com/OpenVPN/openvpn3/commit/1a3a49cfb)).
+  - With LZO compression pushed by the server, a malformed packet made the client
+    read up to two bytes too far in memory (CVE-2026-136633,
+    [271c6d6](https://github.com/OpenVPN/openvpn3/commit/271c6d6e9)).
 - **Security:** another website could change the app's settings through the
   browser of somebody who was logged in to the camera. Changes now need the
   header `X-OpenVPN-Action`, which other websites can't send. Scripts that change
