@@ -41,6 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   what was not saved. After an update from an older version, *Keep-alive* is added
   to the settings by the app itself, so that saving works.
 - The state says "No answer" when the app does not answer, not "Loading" for ever.
+- Asked to stop while it was still starting, as right after an update, the app
+  could miss that and stop only after up to 90 seconds. It now stops at once.
 
 ## 3.11.10-1 - 2026-12-19
 
