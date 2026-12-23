@@ -43,6 +43,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - The state says "No answer" when the app does not answer, not "Loading" for ever.
 - Asked to stop while it was still starting, as right after an update, the app
   could miss that and stop only after up to 90 seconds. It now stops at once.
+- Opened right after a start, the page could say that no key or password was saved. It now asks
+  the app again until it answers.
 - After an update, the browser fetches the page's new style and script files by itself.
   Before, it could go on using the old ones, and the page looked wrong until a forced refresh.
 

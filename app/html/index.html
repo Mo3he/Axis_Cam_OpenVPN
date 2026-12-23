@@ -193,13 +193,22 @@
         document.getElementById('pass').placeholder = obj.PasswordSet ? 'Saved (leave blank to keep)' : '';
     }
 
+    // Right after a start the app may not answer yet: ask again for up to a minute.
+    // Never change a form that somebody has begun to fill in.
+    var formTouched = false;
+    document.addEventListener('input', function() { formTouched = true; }, true);
+    function askApp(use, tries) {
+        return fetch(API_SETTINGS + '?_=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+            .then(function(r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(use, function() {
+                if ((tries || 0) < 20) setTimeout(function() { askApp(use, (tries || 0) + 1); }, 3000);
+            });
+    }
+
     // param.cgi shows a password parameter as ****** whether it is set or not,
     // so only the app can say whether a password is saved.
     function loadPasswordSet() {
-        fetch(API_SETTINGS + '?_=' + Date.now(), { cache:'no-store' })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (obj) { if (obj) document.getElementById('pass').placeholder = obj.PasswordSet === true ? 'Saved (leave blank to keep)' : ''; })
-            .catch(function () {});
+        askApp(function (obj) { document.getElementById('pass').placeholder = obj.PasswordSet === true ? 'Saved (leave blank to keep)' : ''; });
     }
 
     fetch(PARAM + '?action=list&group=' + GROUP, { cache:'no-store' })
@@ -211,10 +220,7 @@
             loadPasswordSet();
         })
         .catch(function () {
-            fetch(API_SETTINGS + '?_=' + Date.now(), { cache:'no-store' })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (obj) { if (obj) applyParams(obj); })
-                .catch(function () {});
+            askApp(function (obj) { if (!formTouched) applyParams(obj); });
         });
 
     document.getElementById('ovpnFile').addEventListener('change', function (e) {
