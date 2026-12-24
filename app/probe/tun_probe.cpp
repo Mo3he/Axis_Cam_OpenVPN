@@ -250,7 +250,7 @@ int main(int argc, char **argv) {
 
     ClientAPI::Config config;
     config.content = profile;
-    config.guiVersion = "AxisOpenVPN 0.1.1";
+    config.guiVersion = OPENVPN_VERSION; // the OpenVPN3 core's own version, never the app's
     config.tunPersist = false;
     config.connTimeout = 0;
     config.dco = false;

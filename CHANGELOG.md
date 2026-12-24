@@ -5,6 +5,11 @@ links to its full release notes on GitHub.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- The VPN server now sees the version of OpenVPN3 Core the app runs, for example `3.11.9`,
+  as the client's version (`IV_GUI_VER`), instead of the fixed text `AxisOpenVPN 0.1.1`.
+
 ## 3.11.10-2 - 2026-12-22
 
 - **Security:** OpenVPN3 Core is updated from 3.11.8 to 3.11.9, which fixes:

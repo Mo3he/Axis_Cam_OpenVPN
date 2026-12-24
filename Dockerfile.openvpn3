@@ -96,3 +96,10 @@ RUN . /opt/axis/acapsdk/environment-setup* && \
       echo 'set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)'; \
       echo 'set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)'; \
     } > /opt/ovpn3/toolchain.cmake
+
+# The client tells the server OPENVPN_VERSION from these sources (tun_probe.cpp):
+# fail the build if that is not the version pinned above.
+RUN if ! grep -qxF "#define OPENVPN_VERSION \"${OPENVPN3_VERSION#release/}\"" /src/openvpn3/openvpn/common/version.hpp; then \
+        echo "the OpenVPN3 sources are not version ${OPENVPN3_VERSION#release/}:" >&2; \
+        grep 'define OPENVPN_VERSION' /src/openvpn3/openvpn/common/version.hpp >&2; exit 1; \
+    fi
