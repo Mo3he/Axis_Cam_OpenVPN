@@ -21,7 +21,7 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
 ARG OPENVPN3_VERSION=release/3.11.9
 ARG ASIO_VERSION=asio-1-30-2
 # renovate: datasource=github-releases depName=lz4/lz4
-ARG LZ4_VERSION=v1.11.1
+ARG LZ4_VERSION=v1.12.0
 # Static OpenSSL from the 3.5 LTS line: the sysroot's shared libs carry
 # OPENSSL_3.4.0+ symbol versions that AXIS OS < 12.10 (OpenSSL 3.0) lacks.
 # renovate: datasource=github-tags depName=openssl/openssl versioning=regex:^openssl-(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
