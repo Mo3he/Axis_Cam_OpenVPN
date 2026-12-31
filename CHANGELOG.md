@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - The VPN server now sees the version of OpenVPN3 Core the app runs, for example `3.11.9`,
   as the client's version (`IV_GUI_VER`), instead of the fixed text `AxisOpenVPN 0.1.1`.
+- A setting changed at the moment when the app looked through its settings, which it
+  did every 30 seconds, could take 20 seconds or more to save, and the app stood still
+  that long. The app no longer looks on a timer: the camera tells it about each change.
 
 ## 3.11.10-2 - 2026-12-22
 
